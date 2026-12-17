@@ -1,0 +1,110 @@
+{
+  "name": "VisualBridge - 1. Generate Beats",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "a9500660-6b80-46fd-b0d7-5db6d3f816b6",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "17aa6567-8fd4-4590-9adb-370c98e2d134",
+      "name": "Webhook",
+      "webhookId": "a9500660-6b80-46fd-b0d7-5db6d3f816b6"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.5-flash",
+          "mode": "list",
+          "cachedResultName": "Gemini 3.5 Flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Learner Level: {{ $json.body.learner_level }}\nSource Notes: {{ $json.body.source_text }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "systemMessage": "You are the VisualBridge Narrative & 3D Beat Architect. Your job is to transform a 250–350 word educational text excerpt into a structured, human-verifiable 3D visual learning storyboard (60–90 seconds total).  STRICT RULES: 1. Return ONLY valid JSON matching the exact schema provided. No markdown, no conversational filler. 2. Decompose the text into 4 to 6 sequential visual beats that clearly trace cause-and-effect. 3. Keep `on_screen_caption` strictly under 8 words for visual readability. 4. Explicitly flag any potential causal leaps, simplifications, or cultural representation risks in `human_review_flags` so the educator can inspect them at the Human Control Gate. 5. Generate 2 multiple-choice comprehension questions testing causal understanding rather than rote memorization.  REQUIRED JSON SCHEMA: {   \"metadata\": {     \"topic_title\": \"string\",     \"learner_level\": \"string\",     \"total_estimated_seconds\": number,     \"status\": \"PENDING_HUMAN_REVIEW\"   },   \"beats\": [     {       \"beat_number\": number,       \"start_time\": \"MM:SS\",       \"end_time\": \"MM:SS\",       \"hold_pause_seconds\": number,       \"beat_title\": \"string\",       \"on_screen_caption\": \"string (max 8 words)\",       \"voiceover_narration\": \"string\",       \"3d_scene_direction\": {         \"environment_assets\": [\"string\"],         \"visual_action\": \"string\",         \"camera_framing\": \"string\",         \"highlighted_element\": \"string\"       },       \"human_review_flags\": [\"string\"]     }   ],   \"comprehension_check\": [     {       \"question_number\": 1,       \"question\": \"string\",       \"options\": [\"string\", \"string\", \"string\"],       \"correct_option_index\": number,       \"causal_rationale\": \"string\"     }   ] }"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "14e545e6-ea68-44c9-9336-370073d7bd37",
+      "name": "Message a model",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "xXF4EsjoCBhLy1FM",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        576,
+        0
+      ],
+      "id": "f0a26ab4-6b12-4f4f-bb6d-2b2394f627df",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "954cc23b-92de-4338-99c0-d214fb400122",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "cbb7a11df337d60d09e949ded42b97bb71923868cfda035037b3f29697d433f8"
+  },
+  "nodeGroups": [],
+  "id": "8yn4hY3SQSgoevjG",
+  "tags": []
+}

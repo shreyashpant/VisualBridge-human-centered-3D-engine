@@ -1,0 +1,85 @@
+{
+  "name": "VisualBridge - 2. Human Audit Gate",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "4a0e2bda-5704-4802-ba22-a7b0a5c7b6bc",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "77f9117d-9248-4d2c-9351-3b1b35c79df6",
+      "name": "Webhook",
+      "webhookId": "4a0e2bda-5704-4802-ba22-a7b0a5c7b6bc"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawInput = $input.first().json;\nconst body = typeof rawInput.body === 'string' \n  ? JSON.parse(rawInput.body) \n  : (rawInput.body || rawInput);\n\nconst originalObj = body.original_draft || body.originalDraft || body.original || {};\nconst editedObj = body.human_edited || body.humanEdited || body.edited || {};\n\nconst origBeats = originalObj.beats || [];\nconst edBeats = editedObj.beats || [];\n\nconst auditTrail = [];\nlet count = 1;\n\nedBeats.forEach((edBeat, i) => {\n  const origBeat = origBeats[i];\n  if (!origBeat) return;\n\n  if (origBeat.on_screen_caption !== edBeat.on_screen_caption) {\n    auditTrail.push({\n      edit_id: `EDIT_${count++}`,\n      beat: edBeat.beat_number || i + 1,\n      type: \"CLARITY\",\n      before: origBeat.on_screen_caption,\n      after: edBeat.on_screen_caption\n    });\n  }\n  if (origBeat.voiceover_narration !== edBeat.voiceover_narration) {\n    auditTrail.push({\n      edit_id: `EDIT_${count++}`,\n      beat: edBeat.beat_number || i + 1,\n      type: \"ACCURACY\",\n      before: origBeat.voiceover_narration,\n      after: edBeat.voiceover_narration\n    });\n  }\n  if (origBeat.hold_pause_seconds !== edBeat.hold_pause_seconds) {\n    auditTrail.push({\n      edit_id: `EDIT_${count++}`,\n      beat: edBeat.beat_number || i + 1,\n      type: \"PACING\",\n      before: `${origBeat.hold_pause_seconds || 0}s pause`,\n      after: `${edBeat.hold_pause_seconds || 0}s pause`\n    });\n  }\n});\n\nreturn [{\n  json: {\n    status: \"HUMAN_VERIFIED\",\n    verified_at: new Date().toISOString(),\n    total_edits: auditTrail.length,\n    audit_trail: auditTrail,\n    approved_plan: editedObj\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "1ac6e067-ee5d-428c-a259-c83fbd05fe1f",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "6e33cbab-2679-46be-a48a-2f8fbf84d7fa",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "832aa822-d082-4353-8b15-a8fd8d84c440",
+  "meta": {
+    "instanceId": "cbb7a11df337d60d09e949ded42b97bb71923868cfda035037b3f29697d433f8"
+  },
+  "nodeGroups": [],
+  "id": "3yeeUmETlpLXI0KQ",
+  "tags": []
+}
